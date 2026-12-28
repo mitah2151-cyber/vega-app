@@ -29,6 +29,7 @@ module.exports = () => {
   const {isPlayStore: IS_PLAYSTORE, channel: DISTRIBUTION_CHANNEL} =
     resolveDistributionChannel();
   const IS_TV = process.env.EXPO_TV === '1' || process.env.APP_VARIANT === 'tv';
+  const IS_ANDROID7_NO_TORRENT = process.env.EXPO_ANDROID7_NO_TORRENT === '1';
   const HAS_FIREBASE =
     !IS_PLAYSTORE && (hasAndroidGoogleServices || hasIosGooglePlist);
   const PACKAGE_NAME = IS_PLAYSTORE ? 'vega.app' : 'com.vega';
@@ -99,7 +100,7 @@ module.exports = () => {
         android: {
           // libtorrent4j's native library is built for API 28 and calls libc
           // functions (getentropy, aligned_alloc) missing before Android 9.
-          minSdkVersion: 28,
+          minSdkVersion: IS_ANDROID7_NO_TORRENT ? 24 : 28,
           usePrecompiledHeaders: true,
           // ByeDPI and WARP run bundled binaries from nativeLibraryDir, so the
           // .so files must be extracted on install.
@@ -252,6 +253,7 @@ module.exports = () => {
         distributionChannel: DISTRIBUTION_CHANNEL,
         startupNoticeBuild: DISTRIBUTION_CHANNEL,
         isTV: IS_TV,
+        android7NoTorrent: IS_ANDROID7_NO_TORRENT,
         tmdbApiKey,
         malClientId: process.env.MAL_CLIENT_ID,
         anilistClientId: process.env.ANILIST_CLIENT_ID,
