@@ -8,6 +8,7 @@ export interface AppBuildExtra {
   distributionChannel?: 'playstore' | 'github' | 'standalone' | string;
   startupNoticeBuild?: 'playstore' | 'github' | 'standalone' | string;
   isTV?: boolean;
+  android7NoTorrent?: boolean;
   tmdbApiKey?: string;
   malClientId?: string;
   anilistClientId?: string;
