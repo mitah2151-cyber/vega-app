@@ -1,6 +1,8 @@
 name: Android 7 TV APK (no Torrent)
 
 on:
+  push:
+    branches: [android7-tv-no-torrent]
   workflow_dispatch:
 
 permissions:
