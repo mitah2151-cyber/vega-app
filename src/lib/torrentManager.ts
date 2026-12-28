@@ -1,5 +1,6 @@
 import {NativeModules, Platform} from 'react-native';
 import {settingsStorage} from './storage';
+import {isAndroid7NoTorrentBuild} from './appBuildConfig';
 import {waitForWarpReady} from './services/warpService';
 import {
   TorrentDisabledError,
@@ -104,6 +105,9 @@ class TorrentManager {
   }
 
   async init(): Promise<void> {
+    if (isAndroid7NoTorrentBuild()) {
+      throw new TorrentDisabledError('P2P is not included in this Android 7 TV build.');
+    }
     if (Platform.OS !== 'android') {
       throw new Error(Platform.OS === 'ios' ? 'P2P streaming and downloads are unavailable on iOS. Choose an HTTP or HLS server.' : 'P2P streaming is only supported on Android');
     }
