@@ -52,6 +52,7 @@ import {
   getAppConfigVersion,
   getEmbeddedAppExtra,
   getStartupNoticeBuild,
+  isAndroid7NoTorrentBuild,
   isPlayStoreBuild,
 } from './lib/appBuildConfig';
 import {settingsStorage, migrateWatchProgressFromCacheStorage} from './lib/storage';
@@ -85,7 +86,6 @@ import WafWebViewDialog from './components/WafWebViewDialog';
 import VerificationConsentDialog from './components/VerificationConsentDialog';
 import TorrentConsentDialog from './components/TorrentConsentDialog';
 import {torrentManager} from './lib/torrentManager';
-import {isAndroid7NoTorrentBuild} from './lib/appBuildConfig';
 import AppToastHost from './components/AppToastHost';
 import ProviderSandboxHost from './components/ProviderSandboxHost';
 import {syncDohSettings} from './lib/services/dohService';
