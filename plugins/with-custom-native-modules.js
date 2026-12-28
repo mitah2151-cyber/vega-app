@@ -187,6 +187,7 @@ function discordSdkAar(projectRoot) {
 }
 
 function withCustomNativeModules(config) {
+  const isAndroid7NoTorrent = process.env.EXPO_ANDROID7_NO_TORRENT === '1';
   config = withProjectBuildGradle(config, cfg => {
     const frescoMarker = '// Vega: Fresco image reference lifetime fix (issue #637).';
     if (!cfg.modResults.contents.includes(frescoMarker)) {
@@ -258,6 +259,7 @@ allprojects {
         const files = fs.readdirSync(sourceDir);
         for (const file of files) {
           if (file.endsWith('.kt') || file.endsWith('.java')) {
+            if (isAndroid7NoTorrent && ['TorrentModule.kt', 'TorrentPackage.kt', 'TorrentStreamServer.kt'].includes(file)) continue;
             const sourceFile = path.join(sourceDir, file);
             const targetFile = path.join(targetDir, file);
             if (file === 'PlayBillingModule.kt' && !isPlayStore) {
@@ -395,7 +397,7 @@ allprojects {
       'WarpPackage()',
       'ByeDpiPackage()',
       'HttpDownloadPackage()',
-      'TorrentPackage()',
+      ...(!isAndroid7NoTorrent ? ['TorrentPackage()'] : []),
       'LauncherIconPackage()',
       'VideoThumbnailPackage()',
       'AmbientVideoPackage()',
@@ -549,8 +551,8 @@ allprojects {
       );
     }
 
-    // Make sure nanohttpd and libtorrent4j are re-added during prebuild
-    if (!contents.includes('org.nanohttpd:nanohttpd')) {
+    // Make sure nanohttpd is re-added during prebuild when torrent support is enabled.
+    if (!isAndroid7NoTorrent && !contents.includes('org.nanohttpd:nanohttpd')) {
       contents = contents.replace(
         /dependencies\s*\{/,
         match =>
@@ -609,7 +611,7 @@ tasks.configureEach { task ->
 }
 `;
 
-    if (!contents.includes('libtorrent4j:2.1.0-39')) {
+    if (!isAndroid7NoTorrent && !contents.includes('libtorrent4j:2.1.0-39')) {
       contents = contents.replace(
         /dependencies\s*\{/,
         match =>
@@ -658,7 +660,8 @@ tasks.configureEach { task ->
     if (!manifest.queries[0]) manifest.queries[0] = {};
     const queries = manifest.queries[0];
     if (!queries.intent) queries.intent = [];
-    for (const [scheme, mime] of [['https', 'video/*'], ['http', 'video/*'], ['content', 'video/*'], ['https', 'application/octet-stream'], ['http', 'application/octet-stream'], ['magnet', null]]) {
+    const viewSchemes = [['https', 'video/*'], ['http', 'video/*'], ['content', 'video/*'], ['https', 'application/octet-stream'], ['http', 'application/octet-stream'], ...(!process.env.EXPO_ANDROID7_NO_TORRENT || process.env.EXPO_ANDROID7_NO_TORRENT !== '1' ? [['magnet', null]] : [])];
+    for (const [scheme, mime] of viewSchemes) {
       if (!queries.intent.some(item => item.data?.some(data => data.$?.['android:scheme'] === scheme && (data.$?.['android:mimeType'] || null) === mime))) {
         queries.intent.push({action: [{$: {'android:name': 'android.intent.action.VIEW'}}], data: [{$: {'android:scheme': scheme, ...(mime ? {'android:mimeType': mime} : {})}}]});
       }
