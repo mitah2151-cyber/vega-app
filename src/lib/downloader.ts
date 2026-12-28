@@ -6,6 +6,7 @@ import {
 import {scheduleQueuedDownloads} from './downloadManager';
 import {settingsStorage} from './storage';
 import {isTorrentUrl} from './torrentStream';
+import {isAndroid7NoTorrentBuild} from './appBuildConfig';
 import useDownloadsStore, {
   DownloadMediaInput,
   DownloadSubtitle,
@@ -15,7 +16,7 @@ import useDownloadsStore, {
 import type {DownloadOption, SkipInterval} from './providers/types';
 
 const getSourceType = (url: string, fileType: string): DownloadSourceType => {
-  if (fileType === 'torrent' || isTorrentUrl(url)) {
+  if ((fileType === 'torrent' || isTorrentUrl(url)) && !isAndroid7NoTorrentBuild()) {
     return 'torrent';
   }
   if (fileType === 'm3u8') {
