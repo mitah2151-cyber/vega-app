@@ -24,7 +24,7 @@ internal object RemoteSourceFailures {
     fun retryDelayMs(value: String?, now: Long): Long {
         val seconds = value?.trim()?.toLongOrNull()
         if (seconds != null && seconds >= 0) return seconds.coerceAtMost(Long.MAX_VALUE / 1000) * 1000L
-        val date = try { ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() } catch (_: Exception) { null }
+        val date = try { ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() } catch (_: Throwable) { null } // java.time is missing below API 26
         return date?.let { (it - now).coerceAtLeast(0L) } ?: 30_000L
     }
 

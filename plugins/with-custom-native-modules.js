@@ -33,7 +33,12 @@ function injectTrimMemoryFrescoClear(contents) {
 
   if (!updated.includes('private fun isProxyProcess(): Boolean')) {
     const proxyHelper = [
-      '  private fun isProxyProcess(): Boolean = getProcessName().endsWith(":proxy")',
+      // Application.getProcessName() only exists from API 28.
+      '  private fun isProxyProcess(): Boolean {',
+      '    val name = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName()',
+      '      else java.io.File("/proc/self/cmdline").readText().trim { it <= \' \' }',
+      '    return name.endsWith(":proxy")',
+      '  }',
       '',
     ].join(newline);
     updated = updated.replace(
@@ -288,6 +293,11 @@ allprojects {
               /^import com\.vega\./gm,
               `import ${packageName}.`,
             );
+
+            // The no-torrent build has no TorrentModule to notify.
+            if (isAndroid7NoTorrent && file === 'WarpModule.kt') {
+              content = content.replace(/^[ \t]*TorrentModule\.updateWarpProxyPort\(.*\)\r?\n/gm, '');
+            }
 
             fs.writeFileSync(targetFile, content, 'utf8');
           }
@@ -551,8 +561,8 @@ allprojects {
       );
     }
 
-    // Make sure nanohttpd is re-added during prebuild when torrent support is enabled.
-    if (!isAndroid7NoTorrent && !contents.includes('org.nanohttpd:nanohttpd')) {
+    // RemoteDeliveryModule needs nanohttpd in every build, not only for torrents.
+    if (!contents.includes('org.nanohttpd:nanohttpd')) {
       contents = contents.replace(
         /dependencies\s*\{/,
         match =>

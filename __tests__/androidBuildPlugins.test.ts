@@ -79,7 +79,7 @@ describe('withCustomNativeModules.injectTrimMemoryFrescoClear', () => {
     const once = withCustomNativeModules.injectTrimMemoryFrescoClear(sampleMainAppLf);
     const twice = withCustomNativeModules.injectTrimMemoryFrescoClear(once);
 
-    expect(once).toContain('private fun isProxyProcess(): Boolean = getProcessName().endsWith(":proxy")');
+    expect(once).toContain('private fun isProxyProcess(): Boolean {');
     expect(once).toContain('if (isProxyProcess()) {');
     expect(once).toContain('OkHttpClientProvider.setOkHttpClientFactory(DohOkHttpFactory(cacheDir))');
     expect(once).toContain('if (!isProxyProcess()) {');

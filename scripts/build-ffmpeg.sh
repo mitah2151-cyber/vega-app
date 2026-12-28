@@ -9,6 +9,9 @@ set -euo pipefail
 readonly revision=469e560b89a9ba4cab357d2c306c676b0c611745
 readonly ndk_version=27.2.12479018
 readonly abis=(armeabi-v7a arm64-v8a)
+# The Android 7 build must not link against symbols added after API 24.
+api_level=28
+if [[ "${EXPO_ANDROID7_NO_TORRENT:-}" == 1 ]]; then api_level=24; fi
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 output="$project_root/.native/ffmpeg"
 export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK is required}}"
@@ -32,7 +35,7 @@ cd "$work/source/android-8.1-lts"
 ./android.sh --speed --enable-gnutls --enable-gmp \
   --enable-android-media-codec --enable-android-zlib \
   --disable-arm-v7a-neon --disable-x86 --disable-x86-64 \
-  --api-level=28 --no-archive
+  --api-level="$api_level" --no-archive
 
 rm -rf "$output"
 mkdir -p "$output/licenses"

@@ -7,7 +7,7 @@ runs:
       id: ffmpeg
       with:
         path: .native/ffmpeg
-        key: ffmpeg-arm-speed-8.1.9-469e560b-r27c-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/check-ffmpeg-abis.py') }}
+        key: ffmpeg-arm-speed-a7${{ env.EXPO_ANDROID7_NO_TORRENT }}-8.1.9-469e560b-r27c-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/check-ffmpeg-abis.py') }}
     - if: steps.ffmpeg.outputs.cache-hit != 'true'
       shell: bash
       run: |

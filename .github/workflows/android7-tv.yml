@@ -44,17 +44,23 @@ jobs:
         run: npm run build:sandbox && npx expo prebuild --platform android --clean --no-install
       - name: Build Android 7 TV APK
         shell: bash
+        env:
+          # Sideload build: sign with the public debug key so the APK installs without secrets.
+          MYAPP_UPLOAD_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
+          MYAPP_UPLOAD_STORE_PASSWORD: android
+          MYAPP_UPLOAD_KEY_ALIAS: androiddebugkey
+          MYAPP_UPLOAD_KEY_PASSWORD: android
         run: |
           set -euo pipefail
           chmod +x android/gradlew
           cd android
-          ./gradlew :app:assembleDebug --no-daemon --max-workers=1 --no-parallel --console=plain --stacktrace \
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=1 --no-parallel --console=plain --stacktrace \
             '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC' \
             -Pkotlin.compiler.execution.strategy=in-process
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: vega-android7-tv-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: vega-android7-tv-apk
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
