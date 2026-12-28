@@ -16,6 +16,7 @@ import {
 } from '../../lib/player/playerUiOptions';
 import {readOptions, saveValue, type Option} from '../../lib/player/extras';
 import {torrentManager} from '../../lib/torrentManager';
+import {isAndroid7NoTorrentBuild} from '../../lib/appBuildConfig';
 import {isPlayStoreBuild} from '../../lib/appBuildConfig';
 import {MAX_PLAYER_VOLUME} from '../../lib/playerVolume';
 import {setVideoIntentsEnabled, supportsVideoIntents} from '../../lib/services/videoIntent';
@@ -484,7 +485,7 @@ export default function PlayerSettings({navigation}: Props) {
             )}
           </SettingsSection>
 
-          {Platform.OS === 'android' && (!isPlayStore || playStoreP2pUnlocked) && (
+          {Platform.OS === 'android' && !isAndroid7NoTorrentBuild() && (!isPlayStore || playStoreP2pUnlocked) && (
             <SettingsSection title="P2P">
               <SettingsSwitchRow
                 title="Enable P2P"
