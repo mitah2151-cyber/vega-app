@@ -16,8 +16,7 @@ import {
 } from '../../lib/player/playerUiOptions';
 import {readOptions, saveValue, type Option} from '../../lib/player/extras';
 import {torrentManager} from '../../lib/torrentManager';
-import {isAndroid7NoTorrentBuild} from '../../lib/appBuildConfig';
-import {isPlayStoreBuild} from '../../lib/appBuildConfig';
+import {isAndroid7NoTorrentBuild, isPlayStoreBuild} from '../../lib/appBuildConfig';
 import {MAX_PLAYER_VOLUME} from '../../lib/playerVolume';
 import {setVideoIntentsEnabled, supportsVideoIntents} from '../../lib/services/videoIntent';
 import {useM3Colors} from '../../theme/M3PaletteContext';
