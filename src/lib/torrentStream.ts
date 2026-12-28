@@ -1,3 +1,5 @@
+import {isAndroid7NoTorrentBuild} from './appBuildConfig';
+
 // Hashes of empty payloads that providers return in place of a real torrent.
 const DUMMY_TORRENT_HASHES = [
   'd41d0cfbf8baa3ce04a7074b0c486243dd5fbd00',
@@ -34,7 +36,7 @@ export const isTorrentWarpKillSwitchError = (error: unknown): boolean =>
     (error as {code?: unknown}).code === 'WARP_KILL_SWITCH');
 
 export const isTorrentUrl = (url?: string | null): boolean => {
-  if (!url) return false;
+  if (isAndroid7NoTorrentBuild() || !url) return false;
   const trimmed = url.trim().toLowerCase();
   if (trimmed.startsWith('magnet:')) return true;
   // Older torrent downloads were saved as video files named `.torrent`.
@@ -44,7 +46,7 @@ export const isTorrentUrl = (url?: string | null): boolean => {
 };
 
 export const isTorrentStream = (stream?: {link?: string | null; type?: string | null}) =>
-  stream?.type === 'torrent' || isTorrentUrl(stream?.link);
+  !isAndroid7NoTorrentBuild() && (stream?.type === 'torrent' || isTorrentUrl(stream?.link));
 
 export const isDummyTorrentLink = (link: string) =>
   !link || DUMMY_TORRENT_HASHES.some(hash => link.includes(hash));
