@@ -129,6 +129,10 @@ export function getEmbeddedAppExtra(): AppBuildExtra {
   return merged;
 }
 
+export function isAndroid7NoTorrentBuild(): boolean {
+  return getEmbeddedAppExtra().android7NoTorrent === true;
+}
+
 export function isPlayStoreBuild(): boolean {
   const native = getNativeBuildConfig();
   if (typeof native?.isPlayStore === 'boolean') {
