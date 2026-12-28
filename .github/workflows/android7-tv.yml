@@ -1,0 +1,58 @@
+name: Android 7 TV APK (no Torrent)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android7-tv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      CI: '1'
+      EXPO_TV: '1'
+      EXPO_ANDROID7_NO_TORRENT: '1'
+      EXPO_NO_TELEMETRY: '1'
+      APP_VARIANT: tv
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: android7-tv-no-torrent
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install CMake
+        run: sdkmanager --install 'cmake;3.22.1'
+      - uses: ./.github/actions/ffmpeg
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Android TV project
+        run: npm run build:sandbox && npx expo prebuild --platform android --clean --no-install
+      - name: Build Android 7 TV APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x android/gradlew
+          cd android
+          ./gradlew :app:assembleDebug --no-daemon --max-workers=1 --no-parallel --console=plain --stacktrace \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC' \
+            -Pkotlin.compiler.execution.strategy=in-process
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vega-android7-tv-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
