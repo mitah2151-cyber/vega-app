@@ -21,7 +21,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -58,13 +57,13 @@ object WarpRunner {
     var currentTransport: String? = null
         private set
 
-    fun isRunning(): Boolean = warpProcess?.isAlive == true && currentPort != null
+    fun isRunning(): Boolean = warpProcess?.isRunningCompat() == true && currentPort != null
 
     fun start(context: Context): StartResult {
         synchronized(lock) {
             val existing = warpProcess
             val existingPort = currentPort
-            if (existing?.isAlive == true && existingPort != null) {
+            if (existing?.isRunningCompat() == true && existingPort != null) {
                 return StartResult(existingPort, currentTransport ?: "HTTP/3")
             }
 
@@ -96,8 +95,8 @@ object WarpRunner {
                 if (!tunnelWorks(port)) {
                     failures.add("${mode.label}: no traffic through Cloudflare")
                     proc.destroy()
-                    proc.waitFor(2, TimeUnit.SECONDS)
-                    if (proc.isAlive) proc.destroyForcibly()
+                    proc.awaitExitCompat(2000)
+                    if (proc.isRunningCompat()) proc.killCompat()
                     continue
                 }
 
@@ -139,11 +138,11 @@ object WarpRunner {
     private fun stopLocked() {
         try {
             val proc = warpProcess
-            if (proc != null && proc.isAlive) {
+            if (proc != null && proc.isRunningCompat()) {
                 proc.destroy()
-                proc.waitFor(2, TimeUnit.SECONDS)
-                if (proc.isAlive) {
-                    proc.destroyForcibly()
+                proc.awaitExitCompat(2000)
+                if (proc.isRunningCompat()) {
+                    proc.killCompat()
                 }
             }
         } catch (e: Exception) {
@@ -357,11 +356,11 @@ object WarpRunner {
         }
 
         var waitedMs = 0
-        while (waitedMs < 3000 && proc.isAlive && !listening.get()) {
+        while (waitedMs < 3000 && proc.isRunningCompat() && !listening.get()) {
             Thread.sleep(100)
             waitedMs += 100
         }
-        return if (proc.isAlive) proc else null
+        return if (proc.isRunningCompat()) proc else null
     }
 
     private fun tunnelWorks(port: Int): Boolean {

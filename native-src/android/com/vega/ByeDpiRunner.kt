@@ -5,7 +5,6 @@ import java.io.File
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.concurrent.TimeUnit
 
 /**
  * Manages the `libciadpi.so` (ByeDPI) subprocess inside the current process.
@@ -23,13 +22,13 @@ object ByeDpiRunner {
     var currentPort: Int? = null
         private set
 
-    fun isRunning(): Boolean = byeDpiProcess?.isAlive == true && currentPort != null
+    fun isRunning(): Boolean = byeDpiProcess?.isRunningCompat() == true && currentPort != null
 
     fun start(context: Context, customArgs: String?): Int {
         synchronized(lock) {
             val existing = byeDpiProcess
             val existingPort = currentPort
-            if (existing?.isAlive == true && existingPort != null) {
+            if (existing?.isRunningCompat() == true && existingPort != null) {
                 return existingPort
             }
 
@@ -130,7 +129,7 @@ object ByeDpiRunner {
 
             var isListening = false
             val deadline = System.currentTimeMillis() + 3000
-            while (System.currentTimeMillis() < deadline && proc.isAlive) {
+            while (System.currentTimeMillis() < deadline && proc.isRunningCompat()) {
                 try {
                     Socket().use { socket ->
                         socket.connect(InetSocketAddress("127.0.0.1", port), 200)
@@ -142,7 +141,7 @@ object ByeDpiRunner {
                 }
             }
 
-            if (!proc.isAlive || !isListening) {
+            if (!proc.isRunningCompat() || !isListening) {
                 stopLocked()
                 throw IllegalStateException("ByeDPI failed to start or listen on port $port: $logLines")
             }
@@ -162,11 +161,11 @@ object ByeDpiRunner {
     private fun stopLocked() {
         try {
             val proc = byeDpiProcess
-            if (proc != null && proc.isAlive) {
+            if (proc != null && proc.isRunningCompat()) {
                 proc.destroy()
-                proc.waitFor(2, TimeUnit.SECONDS)
-                if (proc.isAlive) {
-                    proc.destroyForcibly()
+                proc.awaitExitCompat(2000)
+                if (proc.isRunningCompat()) {
+                    proc.killCompat()
                 }
             }
         } catch (e: Exception) {
