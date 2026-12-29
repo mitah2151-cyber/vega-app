@@ -37,7 +37,7 @@ function injectTrimMemoryFrescoClear(contents) {
       '  private fun isProxyProcess(): Boolean {',
       '    val name = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName()',
       '      else java.io.File("/proc/self/cmdline").readText().trim { it <= \' \' }',
-      '    return name.endsWith(":proxy")',
+      '    return name.endsWith(":proxy") || name.endsWith(":crash")',
       '  }',
       '',
     ].join(newline);
@@ -476,6 +476,19 @@ allprojects {
     return cfg;
   });
 
+  // 2d. Android 7 test build: put crash details on screen (no adb needed).
+  if (isAndroid7NoTorrent) {
+    config = withMainApplication(config, cfg => {
+      if (!cfg.modResults.contents.includes('CrashReporter.install(this)')) {
+        cfg.modResults.contents = cfg.modResults.contents.replace(
+          /(override fun onCreate\(\) \{\r?\n[ \t]*super\.onCreate\(\)\r?\n)/,
+          '$1    CrashReporter.install(this)\n',
+        );
+      }
+      return cfg;
+    });
+  }
+
   // 3. Add necessary dependencies to app/build.gradle
   config = withAppBuildGradle(config, cfg => {
     let contents = cfg.modResults.contents;
@@ -679,6 +692,12 @@ tasks.configureEach { task ->
     const packageName = cfg.android?.package || LEGACY_PACKAGE;
     configureMigrationManifest(manifest, packageName);
     const app = cfg.modResults.manifest.application?.[0];
+    if (app && isAndroid7NoTorrent) {
+      if (!app.activity) app.activity = [];
+      if (!app.activity.some(a => a.$?.['android:name'] === '.CrashReportActivity')) {
+        app.activity.push({$: {'android:name': '.CrashReportActivity', 'android:exported': 'false', 'android:process': ':crash'}});
+      }
+    }
     if (app) {
       if (!app.service) app.service = [];
       const serviceName = '.RemoteDeliveryService';
