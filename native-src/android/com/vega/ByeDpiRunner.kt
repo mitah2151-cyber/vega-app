@@ -5,7 +5,6 @@ import java.io.File
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.concurrent.TimeUnit
 
 /**
  * Manages the `libciadpi.so` (ByeDPI) subprocess inside the current process.
@@ -23,13 +22,23 @@ object ByeDpiRunner {
     var currentPort: Int? = null
         private set
 
-    fun isRunning(): Boolean = byeDpiProcess?.isAlive == true && currentPort != null
+    // Process.isAlive(), timed waitFor(), and destroyForcibly() are unavailable on API 24.
+    private fun isProcessAlive(process: Process): Boolean {
+        return try {
+            process.exitValue()
+            false
+        } catch (_: IllegalThreadStateException) {
+            true
+        }
+    }
+
+    fun isRunning(): Boolean = byeDpiProcess?.let { isProcessAlive(it) } == true && currentPort != null
 
     fun start(context: Context, customArgs: String?): Int {
         synchronized(lock) {
             val existing = byeDpiProcess
             val existingPort = currentPort
-            if (existing?.isAlive == true && existingPort != null) {
+            if (existing != null && isProcessAlive(existing) && existingPort != null) {
                 return existingPort
             }
 
@@ -130,7 +139,7 @@ object ByeDpiRunner {
 
             var isListening = false
             val deadline = System.currentTimeMillis() + 3000
-            while (System.currentTimeMillis() < deadline && proc.isAlive) {
+            while (System.currentTimeMillis() < deadline && isProcessAlive(proc)) {
                 try {
                     Socket().use { socket ->
                         socket.connect(InetSocketAddress("127.0.0.1", port), 200)
@@ -142,7 +151,7 @@ object ByeDpiRunner {
                 }
             }
 
-            if (!proc.isAlive || !isListening) {
+            if (!isProcessAlive(proc) || !isListening) {
                 stopLocked()
                 throw IllegalStateException("ByeDPI failed to start or listen on port $port: $logLines")
             }
@@ -162,11 +171,15 @@ object ByeDpiRunner {
     private fun stopLocked() {
         try {
             val proc = byeDpiProcess
-            if (proc != null && proc.isAlive) {
+            if (proc != null && isProcessAlive(proc)) {
                 proc.destroy()
-                proc.waitFor(2, TimeUnit.SECONDS)
-                if (proc.isAlive) {
-                    proc.destroyForcibly()
+                // API 24 has no timed waitFor() or destroyForcibly().
+                val deadline = System.currentTimeMillis() + 2000
+                while (isProcessAlive(proc) && System.currentTimeMillis() < deadline) {
+                    Thread.sleep(50)
+                }
+                if (isProcessAlive(proc)) {
+                    VegaLog.w(TAG, "ByeDPI process did not exit after destroy()")
                 }
             }
         } catch (e: Exception) {
