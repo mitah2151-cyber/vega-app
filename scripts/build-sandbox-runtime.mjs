@@ -11,7 +11,7 @@
  * app and no runtime file access is required.
  */
 import {build} from 'esbuild';
-import {mkdirSync, writeFileSync} from 'node:fs';
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -31,7 +31,10 @@ const shared = {
   bundle: true,
   format: /** @type {const} */ ('iife'),
   platform: /** @type {const} */ ('browser'),
-  target: 'es2020',
+  // Android 7.0 WebView. A newer target leaves syntax it cannot parse, and
+  // the sandbox then never reports ready.
+  target: 'chrome51',
+  banner: {js: readFileSync(join(scriptDir, 'sandbox-polyfills.js'), 'utf8')},
   minify: true,
   write: false,
   legalComments: /** @type {const} */ ('none'),
