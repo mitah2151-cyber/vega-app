@@ -1,6 +1,9 @@
 const CSP = [
   "default-src 'none'",
   "script-src 'unsafe-inline' 'unsafe-eval' blob:",
+  // Chrome before 59 (Android 7.0 WebView) has no worker-src and reads
+  // child-src instead. frame-src below still blocks frames.
+  'child-src blob:',
   'worker-src blob:',
   "connect-src 'none'",
   "img-src 'none'",
