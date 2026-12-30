@@ -35,7 +35,10 @@ const shared = {
   // the sandbox then never reports ready.
   target: 'chrome51',
   banner: {js: readFileSync(join(scriptDir, 'sandbox-polyfills.js'), 'utf8')},
-  minify: true,
+  // Not `minify: true`: esbuild's syntax minifier emits code that V8 5.1
+  // (Chrome 51) rejects, so the provider worker never starts.
+  minifyWhitespace: true,
+  minifyIdentifiers: true,
   write: false,
   legalComments: /** @type {const} */ ('none'),
   logLevel: /** @type {const} */ ('warning'),
