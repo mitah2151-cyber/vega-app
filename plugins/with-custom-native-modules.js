@@ -489,6 +489,39 @@ allprojects {
     });
   }
 
+  // 2e. Android 7.0 does not ship the Let's Encrypt roots, so HTTPS to hosts such
+  // as raw.githubusercontent.com fails. Bundle them next to the system store.
+  if (isAndroid7NoTorrent) {
+    config = withDangerousMod(config, [
+      'android',
+      async cfg => {
+        const res = path.join(cfg.modRequest.projectRoot, 'android', 'app', 'src', 'main', 'res');
+        const certs = path.join(cfg.modRequest.projectRoot, 'native-src', 'android', 'certs');
+        fs.mkdirSync(path.join(res, 'raw'), {recursive: true});
+        fs.mkdirSync(path.join(res, 'xml'), {recursive: true});
+        for (const file of ['isrg_root_x1.pem', 'isrg_root_x2.pem']) {
+          fs.copyFileSync(path.join(certs, file), path.join(res, 'raw', file));
+        }
+        // This file overrides usesCleartextTraffic, so keep cleartext allowed here.
+        fs.writeFileSync(
+          path.join(res, 'xml', 'network_security_config.xml'),
+          `<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <base-config cleartextTrafficPermitted="true">
+    <trust-anchors>
+      <certificates src="system" />
+      <certificates src="@raw/isrg_root_x1" />
+      <certificates src="@raw/isrg_root_x2" />
+    </trust-anchors>
+  </base-config>
+</network-security-config>
+`,
+        );
+        return cfg;
+      },
+    ]);
+  }
+
   // 3. Add necessary dependencies to app/build.gradle
   config = withAppBuildGradle(config, cfg => {
     let contents = cfg.modResults.contents;
@@ -693,6 +726,7 @@ tasks.configureEach { task ->
     configureMigrationManifest(manifest, packageName);
     const app = cfg.modResults.manifest.application?.[0];
     if (app && isAndroid7NoTorrent) {
+      app.$['android:networkSecurityConfig'] = '@xml/network_security_config';
       if (!app.activity) app.activity = [];
       if (!app.activity.some(a => a.$?.['android:name'] === '.CrashReportActivity')) {
         app.activity.push({$: {'android:name': '.CrashReportActivity', 'android:exported': 'false', 'android:process': ':crash'}});
