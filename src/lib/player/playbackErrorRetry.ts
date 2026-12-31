@@ -205,7 +205,14 @@ export function formatPlaybackErrorDetails(
   const firstLine = (parts[0] || 'Unable to play this video stream.')
     .split(/\r?\n/)[0]
     .trim();
-  const summary = firstLine.length > 180 ? `${firstLine.slice(0, 177)}...` : firstLine;
+  const shortLine = firstLine.length > 180 ? `${firstLine.slice(0, 177)}...` : firstLine;
+  // The server's status tells an expired link (403), a refused seek (416) and
+  // throttling (429) apart. TV users cannot paste the copied stack trace.
+  const httpStatus =
+    typeof error?.errorStackTrace === 'string'
+      ? /Response code: (\d{3})/.exec(error.errorStackTrace)?.[1]
+      : undefined;
+  const summary = httpStatus ? `${shortLine} (HTTP ${httpStatus})` : shortLine;
 
   const codeLabel =
     rawCode && code !== null && rawCode !== String(code)
