@@ -20,7 +20,7 @@ import useDownloadsStore, {
 import { TextTrackType } from 'react-native-video';
 import { downloadOutputExists } from '../downloadDestination';
 import {guardWafPrompts} from '../services/wafSession';
-import {takeProviderProblem} from '../sandbox/providerProblem';
+import {markProviderLog, providerLogSince} from '../sandbox/providerProblem';
 
 interface UseStreamOptions {
   activeEpisode: any;
@@ -556,6 +556,7 @@ export const fetchStreamList = async ({
 
   // 2. Fetch streams from provider online (in background if localStream exists)
   let remoteStreams: Stream[] = [];
+  let logMark = 0;
   try {
     const controller = new AbortController();
     const timeoutMs = 45000;
@@ -564,8 +565,7 @@ export const fetchStreamList = async ({
     signal?.addEventListener('abort', abort);
     if (signal?.aborted) abort();
     if (canPromptWaf) guardWafPrompts(controller.signal, canPromptWaf);
-    // Drop messages left over from earlier provider calls.
-    takeProviderProblem();
+    logMark = markProviderLog();
     try {
       const data = await providerManager.getStream({
         link: remoteLink,
@@ -622,10 +622,9 @@ export const fetchStreamList = async ({
       : supportedOnlineStreams;
 
   if (finalStreams.length === 0) {
-    const reason = takeProviderProblem();
-    throw new Error(
-      reason ? `No streams available: ${reason}` : 'No streams available',
-    );
+    const providerName = routeParams?.providerValue || provider;
+    const log = providerLogSince(logMark) || 'provider sent no log';
+    throw new Error(`No streams available\n[${providerName}]\n${log}`);
   }
 
   return finalStreams;
