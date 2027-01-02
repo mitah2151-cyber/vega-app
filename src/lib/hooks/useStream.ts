@@ -20,6 +20,7 @@ import useDownloadsStore, {
 import { TextTrackType } from 'react-native-video';
 import { downloadOutputExists } from '../downloadDestination';
 import {guardWafPrompts} from '../services/wafSession';
+import {takeProviderProblem} from '../sandbox/providerProblem';
 
 interface UseStreamOptions {
   activeEpisode: any;
@@ -563,6 +564,8 @@ export const fetchStreamList = async ({
     signal?.addEventListener('abort', abort);
     if (signal?.aborted) abort();
     if (canPromptWaf) guardWafPrompts(controller.signal, canPromptWaf);
+    // Drop messages left over from earlier provider calls.
+    takeProviderProblem();
     try {
       const data = await providerManager.getStream({
         link: remoteLink,
@@ -619,7 +622,10 @@ export const fetchStreamList = async ({
       : supportedOnlineStreams;
 
   if (finalStreams.length === 0) {
-    throw new Error('No streams available');
+    const reason = takeProviderProblem();
+    throw new Error(
+      reason ? `No streams available: ${reason}` : 'No streams available',
+    );
   }
 
   return finalStreams;

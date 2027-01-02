@@ -4162,6 +4162,9 @@ const Player = ({route}: Props): React.JSX.Element => {
         <Text className="text-red-500 text-lg text-center mb-4">
           Failed to load stream. Please try again.
         </Text>
+        <Text className="text-gray-400 text-sm text-center mb-4 px-8">
+          {streamError.message}
+        </Text>
         <TVFocusable
           hasTVPreferredFocus={true}
           focusBorderColor="#ffffff"

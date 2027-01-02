@@ -4,6 +4,7 @@ import {
   type HostMessage,
   type SandboxMessage,
 } from './protocol';
+import {setProviderProblem} from './providerProblem';
 import {handleProviderRpc} from './providerRpc';
 import {providerAbortError} from './abort';
 import {registerWafOperation} from '../services/wafSession';
@@ -362,6 +363,9 @@ class SandboxBridge {
       }
 
       case 'log':
+        if (message.level !== 'log') {
+          setProviderProblem(message.message);
+        }
         if (message.level === 'error') {
           console.error('[provider sandbox]', message.message);
         } else if (message.level === 'warn') {
